@@ -1,0 +1,12 @@
+{
+  "name": "cine-local-tests",
+  "private": true,
+  "description": "Tests node:test de Cine Local (securite + DOM XSS). Dev only : npm install puis node --test.",
+  "scripts": {
+    "test": "node --test security.test.js dom-xss.test.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.3.0"
+  }
+}

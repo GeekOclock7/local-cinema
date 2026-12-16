@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciné Local — Lecture</title>
+<style>
+:root{--bg:#0d0d0d;--red:#e50914;--txt:#eee;--mut:#9a9a9a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,"Segoe UI",sans-serif}
+#top{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap;max-width:1280px;margin:0 auto}
+#top a{color:var(--mut);text-decoration:none;font-size:14px;white-space:nowrap}
+#top a:hover{color:#fff}
+#title{font-size:15px;font-weight:600;flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stop{margin-left:auto;background:none;border:1px solid #444;color:var(--mut);border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+#stop:hover{border-color:var(--red);color:#fff}
+#langBtn{margin-left:2px;background:none;border:1px solid #444;color:var(--mut);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+#langBtn:hover{border-color:var(--red);color:#fff}
+#langBtn .lg-fr,#langBtn .lg-en{opacity:.45}
+#langBtn .lg-fr.on,#langBtn .lg-en.on{opacity:1;color:#fff;font-weight:600}
+#wrap{position:relative;max-width:1280px;margin:0 auto}
+video{width:100%;max-height:78vh;background:#000;display:block}
+#bigplay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);cursor:pointer;border:0;width:100%;padding:0}
+#bigplay.show{display:flex}
+#bigplay span{width:84px;height:84px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff}
+#prep{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;background:rgba(0,0,0,.78);padding:20px;z-index:5}
+#prep.show{display:flex}
+#prep h2{margin:0;font-size:22px}
+#prep p{margin:0;color:var(--mut);max-width:480px;line-height:1.5;font-size:14px}
+#prep .pbar{width:min(420px,80%);height:6px;background:#2a2a2a;border-radius:3px;overflow:hidden}
+#prep .pfill{height:100%;width:0;background:var(--red);transition:width .5s}
+#prep .pnum{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+#bar{display:none;align-items:center;gap:10px;padding:8px 18px;background:#111}
+#wrap:fullscreen{background:#000}
+#wrap:fullscreen video{max-height:calc(100vh - 52px)}
+#bar button{background:none;border:1px solid #444;color:#eee;border-radius:6px;min-width:38px;height:32px;cursor:pointer;font-size:14px;padding:0 8px}
+#bar button:hover{border-color:var(--red)}
+#tcur,#tot{font-size:12px;color:var(--mut);min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+#seek{flex:1;-webkit-appearance:none;appearance:none;height:6px;background:#2a2a2a;border-radius:3px;outline:none;cursor:pointer}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--red);cursor:pointer}
+#seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--red);border:0;cursor:pointer}
+#dlwrap{max-width:1280px;margin:0 auto;padding:10px 18px 0}
+#dlbar{height:6px;background:#2a2a2a;border-radius:3px;overflow:hidden}
+#dlfill{height:100%;width:0;background:var(--red);transition:width .5s}
+#hud{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);padding:8px 18px 30px;max-width:1280px;margin:0 auto}
+#hud b{color:var(--txt)}
+#atrk{background:#1c1c1c;color:#eee;border:1px solid #444;border-radius:6px;font-size:12px;padding:2px 6px;cursor:pointer}
+#overlay{position:fixed;inset:0;background:rgba(10,10,10,.93);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:20px;z-index:10}
+#overlay.show{display:flex}
+#overlay h2{margin:0;font-size:26px}
+#overlay p{margin:0;color:var(--mut);max-width:520px;line-height:1.5}
+#overlay .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#overlay a,#overlay button{padding:10px 22px;border-radius:6px;background:var(--red);color:#fff;text-decoration:none;border:0;font-size:15px;font-weight:600;cursor:pointer}
+#toast{position:fixed;right:18px;bottom:18px;max-width:360px;background:#1c1c1c;border:1px solid #333;border-left:3px solid var(--red);border-radius:8px;padding:12px 30px 12px 16px;font-size:13px;color:var(--txt);line-height:1.5;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5);display:none}
+#toast.show{display:block}
+#toast b{color:#fff}
+#toast .x{position:absolute;top:4px;right:8px;background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<div id="top">
+  <a href="/" data-i18n="top_search">← Recherche</a>
+  <div id="title">…</div>
+  <button id="stop" data-i18n="stop_btn">■ Arrêter &amp; supprimer</button>
+  <button id="langBtn"><span class="lg-fr">FR</span> | <span class="lg-en">EN</span></button>
+</div>
+<div id="wrap">
+  <video id="v" controls playsinline preload="auto"></video>
+  <button id="bigplay"><span>▶</span></button>
+  <div id="prep"><h2 id="preptitle" data-i18n="prep_dl_title">Préparation du fichier…</h2><p id="prepmsg"></p><div class="pbar"><div class="pfill" id="preppfill"></div></div><div class="pnum" id="prepnum"></div><p style="margin:16px 0 0;font-size:12px" data-i18n="prep_hint">💡 Plus le release a de seeders (▲), plus le download est rapide — lance la lecture 2–3 min après l'ajout.</p></div>
+  <div id="bar">
+    <button id="pp" data-i18n-title="bar_pp" title="Lecture / Pause">▶</button>
+    <span id="tcur">0:00</span>
+    <input type="range" id="seek" min="0" max="1000" value="0" step="1">
+    <span id="tot">0:00</span>
+    <button id="fs" data-i18n-title="bar_fs" title="Plein écran">⛶</button>
+  </div>
+</div>
+<div id="dlwrap"><div id="dlbar"><div id="dlfill"></div></div></div>
+<div id="hud">
+  <span><span data-i18n="hud_dl">Téléchargement :</span> <b id="hprog">…</b></span>
+  <span><span data-i18n="hud_state">État :</span> <b id="hstate">…</b></span>
+  <span><span data-i18n="hud_seed">Seeders :</span> <b id="hseed">…</b></span>
+  <span><span data-i18n="hud_disk">Disque :</span> <b id="hsize">…</b></span>
+  <span><span data-i18n="hud_mode">Mode :</span> <b id="mode">…</b></span>
+  <span><span data-i18n="hud_audio">Audio :</span> <b id="hlang">…</b></span>
+  <span id="atrkw" style="display:none"><span data-i18n="hud_track">Piste :</span> <select id="atrk"></select></span>
+</div>
+<div id="overlay"><h2 id="otitle"></h2><p id="omsg"></p><div class="btns" id="obtns"></div></div>
+<div id="toast"></div>
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+const qs = new URLSearchParams(location.search);
+const hash = (qs.get("hash") || "").toLowerCase();
+const title = qs.get("title") || "Film";
+const probeId = qs.get("probeId") || ""; // chantier R : probe VF en fond
+const v = document.getElementById("v");
+document.title = title + " — " + CL.t("player_suffix");
+document.getElementById("title").textContent = title;
+// hash vide acceptable uniquement en mode probe : le player attend le
+// resultat du probe puis bascule sur le hash du gagnant.
+if (!/^[a-f0-9]{40,64}$/.test(hash) && !probeId) location.replace("/");
+
+/* ---- chantier O/R : rapport du test VF automatique (query param "report"
+   ou resultat du probe en fond suivi par probePoll) ---- */
+function toast(html, ms) {
+  const el = document.getElementById("toast");
+  el.innerHTML = html + '<button class="x" title="' + CL.t("toast_close") + '">✕</button>';
+  el.classList.add("show");
+  el.querySelector(".x").addEventListener("click", () => el.classList.remove("show"));
+  if (ms) setTimeout(() => el.classList.remove("show"), ms);
+}
+function showReport(rep) {
+  // chantier AA.4 : le rapport vient du query param "report" (JSON.parse,
+  // entierement controlable par l'attaquant) -> les compteurs sont convertis
+  // en nombres entiers avant tout innerHTML (aucune balise injectee via n).
+  // keptVerdict est sur : il ne sert qu'a choisir une cle de traduction.
+  if (!rep || typeof rep !== "object") return;
+  const tested = Math.floor(Number(rep.tested) || 0);
+  const deleted = Math.floor(Number(rep.deleted) || 0);
+  const timeouts = Math.floor(Number(rep.timeouts) || 0);
+  if (!tested) return;
+  const kept = rep.keptVerdict === "vf" ? CL.t("kept_vf") : rep.keptVerdict === "vo" ? CL.t("kept_vo") : CL.t("kept_unk");
+  const pl = (k) => (k > 1 ? "s" : "");
+  let msg = "<b>" + CL.t("report_title") + "</b><br>" + CL.t("report_tested", { n: tested, pl: pl(tested), kept: kept });
+  if (deleted) msg += CL.t("report_deleted", { n: deleted, pl: pl(deleted) });
+  if (timeouts) msg += CL.t("report_timeouts", { n: timeouts });
+  toast(msg, 12000);
+}
+(function () {
+  let rep = null;
+  try { rep = JSON.parse(qs.get("report") || "null"); } catch { /* ignore */ }
+  if (rep) showReport(rep);
+})();
+
+const SAFETY = 2 * 1024 * 1024; // marge : on ne laisse pas seek jusqu'au tout dernier octet telecharge
+const STATE_KEYS = { metaDL: "st_metaDL", downloading: "st_downloading", stalledDL: "st_stalledDL", forcingDL: "st_forcingDL", pausedDL: "st_pausedDL", queuedDL: "st_queuedDL", uploading: "st_uploading", stalledUP: "st_stalledUP", queuedUP: "st_queuedUP", forcedUP: "st_forcedUP" };
+const LANG_FR = { fre: "français", fra: "français", fr: "français", eng: "anglais", en: "anglais", ger: "allemand", deu: "allemand", spa: "espagnol", ita: "italien", jpn: "japonais", mul: "multiple", und: "inconnue" };
+const LANG_EN = { fre: "French", fra: "French", fr: "French", eng: "English", en: "English", ger: "German", deu: "German", spa: "Spanish", ita: "Italian", jpn: "Japanese", mul: "multiple", und: "unknown" };
+const L10N = (raw) => ((CL.lang === "en" ? LANG_EN : LANG_FR)[raw] || raw);
+let lastInfo = null, srcSet = false, ended = false, pollTimer = null, retries = 0;
+let mode = "direct", baseOffset = 0, duration = 0, seeking = false;
+let selLang = ""; // chantier X.4 : langue de la piste choisie dans le player (priorite sur la 1re sondee par le serveur)
+let curAtrk = null; // chantier X.6 : index de la piste audio choisie dans le menu (null = auto serveur)
+// X.6 : mode attendu pour la piste choisie (miroir decideMode cote serveur) :
+// direct + piste != 0 -> le navigateur ne choisit pas la piste -> remux.
+const modeFor = (m) => (m === "direct" && curAtrk !== null && curAtrk !== 0) ? "remux" : m;
+
+const fmt = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " " + CL.t("unit_gb") : (b / 1048576).toFixed(0) + " " + CL.t("unit_mb");
+const fmtTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + String(x).padStart(2, "0") : m + ":" + String(x).padStart(2, "0"); };
+
+function hud(t) {
+  document.getElementById("hprog").textContent = (t.progress * 100).toFixed(1) + " %";
+  document.getElementById("hstate").textContent = STATE_KEYS[t.state] ? CL.t(STATE_KEYS[t.state]) : t.state;
+  document.getElementById("hseed").textContent = t.seeders;
+  document.getElementById("hsize").textContent = fmt(t.downloaded) + " / " + fmt(t.size);
+  document.getElementById("dlfill").style.width = (t.progress * 100).toFixed(1) + "%";
+  // chantier S bis : fichier resolvable mais tete pas encore flushee -> attente
+  if (!srcSet && t.downloaded > 0 && !t.ready) document.getElementById("hstate").textContent = CL.t("st_prep");
+  // Langue audio detectee par ffprobe (tag MKV) : FR/multi/inconnu = neutre, autre = ⚠
+  // X.4 : selLang (piste choisie dans le player) passe devant la 1re piste sondee par le serveur.
+  const raw = selLang || ((t.codecs && t.codecs.lang) ? String(t.codecs.lang).toLowerCase() : "");
+  document.getElementById("hlang").textContent = raw ? (/^(fre|fra|fr|mul|und)/.test(raw) ? "" : "⚠ ") + L10N(raw) : "…";
+}
+
+/* ---- chantier T : panneau centre "preparation du fichier" ----
+   ready:false cote serveur (tete EBML pas encore flushee par qbit) :
+   sans ca le player affiche un 0:00/0:00 vide qu'on prend pour un blocage. */
+function prepPanel(t) {
+  const p = document.getElementById("prep");
+  if (srcSet || t.ready) { p.classList.remove("show"); return; }
+  p.classList.add("show");
+  const title = document.getElementById("preptitle");
+  const msg = document.getElementById("prepmsg");
+  const fill = document.getElementById("preppfill");
+  const num = document.getElementById("prepnum");
+  if (t.downloaded > 0) {
+    title.textContent = CL.t("prep_dl_title");
+    msg.textContent = CL.t("prep_dl_msg");
+    const pct = t.size > 0 ? Math.round(t.downloaded / t.size * 100) : 0;
+    fill.style.width = pct + "%";
+    num.textContent = fmt(t.downloaded) + " / " + fmt(t.size) + " (" + pct + " %)";
+  } else {
+    title.textContent = CL.t("prep_add_title");
+    msg.textContent = CL.t("prep_add_msg");
+    fill.style.width = "0%";
+    num.textContent = "";
+  }
+}
+
+let lastOv = null;
+function overlay(build) {
+  lastOv = build;
+  const [h2, msg, btns] = build();
+  document.getElementById("otitle").textContent = h2;
+  document.getElementById("omsg").textContent = msg || "";
+  document.getElementById("obtns").innerHTML = btns || '<a href="/">' + CL.t("back_search") + "</a>";
+  document.getElementById("overlay").classList.add("show");
+}
+
+const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
+const del = async () => { try { await fetch("/api/torrent/" + hash + "/delete", { method: "POST" }); } catch { /* deja supprime */ } };
+
+/* ---- chantier R : probe VF en fond — le player suit le resultat ----
+   running : le probe tourne (le clique stream deja, ou attend son hash) ;
+   done    : clique gagne -> rapport en toast ; sinon bascule sur le gagnant ;
+   error   : probe impossible (garde VPN…) -> overlay si rien ne streamait. */
+let probeTimer = null, probeState = probeId ? "running" : "";
+const stopProbePoll = () => { if (probeTimer) { clearInterval(probeTimer); probeTimer = null; } };
+async function probePoll() {
+  try {
+    const r = await fetch("/api/probe/result?probeId=" + encodeURIComponent(probeId));
+    if (r.status === 404) {
+      probeState = "error"; stopProbePoll();
+      if (!srcSet) overlay(() => [CL.t("probe404"), CL.t("probe404_msg")]);
+      return;
+    }
+    const d = await r.json();
+    if (d.state === "running") return;
+    stopProbePoll();
+    probeState = d.state;
+    if (d.state === "error") {
+      if (!srcSet) overlay(() => [CL.t("probeerr"), d.error ? CL.tr(d.error) : CL.t("probeerr_msg")]);
+      return;
+    }
+    if (!d.hash) {
+      if (!srcSet) overlay(() => [CL.t("probefin"), CL.t("probefin_msg")]);
+      return;
+    }
+    if (d.hash === hash) { showReport(d.report); return; } // le clique gagne
+    // le clique est un perdant : le serveur vient de le supprimer, on suit
+    location.replace("/player?hash=" + d.hash + "&title=" + encodeURIComponent(d.title || title) + "&report=" + encodeURIComponent(JSON.stringify(d.report || {})));
+  } catch { /* reseau : le prochain tick retente */ }
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/torrent/" + hash);
+    if (r.status === 404) {
+      // chantier R : en mode probe, le hash du clique peut ne pas encore etre
+      // ajoute par le probe en fond (running -> on laisse le poll tourner,
+      // le hash va arriver) ou avoir ete supprime comme perdant (probePoll
+      // bascule sur le gagnant). En error, probePoll a deja pose son overlay.
+      if (probeId && probeState === "running") return;
+      stopPoll();
+      if (probeId && probeState === "error") return;
+      if (!srcSet) overlay(() => [CL.t("torrentunk"), CL.t("torrentunk_msg")]);
+      return;
+    }
+    const t = await r.json();
+    lastInfo = t;
+    hud(t);
+    trackMenu(t); // chantier X.6 : alimente le select de piste des que les codecs sont sondes
+    prepPanel(t); // chantier T : panneau centre tant que ready:false (tete pas flushee)
+    if (t.duration) duration = t.duration;
+    if (!srcSet && t.ready && t.downloaded > 0) startStream(t); // fichier resolvable + tete verifiee cote serveur (chantier S bis) -> on lance la lecture
+    if (t.state === "removed") { stopPoll(); overlay(() => [CL.t("removed"), CL.t("removed_msg")]); }
+  } catch { /* reseau : le prochain tick retente */ }
+}
+
+function startStream(t) {
+  srcSet = true;
+  document.getElementById("prep").classList.remove("show"); // chantier T : panneau de preparation retire
+  mode = modeFor(t.mode || (t.transcode ? "transcode" : "direct")); // X.4 bis : direct | remux | transcode (+ X.6 : piste choisie)
+  if (t.duration) duration = t.duration;
+  if (mode === "direct") {
+    v.controls = true;
+    document.getElementById("mode").textContent = CL.t("mode_direct");
+    v.src = (t.streamUrl && !t.streamUrl.includes("undefined")) ? t.streamUrl : "/stream/" + hash;
+  } else {
+    baseOffset = 0;
+    v.controls = false;                       // barre custom (seek = restart ffmpeg)
+    document.getElementById("bar").style.display = "flex";
+    document.getElementById("mode").textContent = mode === "remux" ? "remux" + (/^fr/i.test(selLang) ? " FR" : "") : CL.t("mode_transcode");
+    v.src = "/stream/" + hash + (mode === "remux" ? "?rmx=1&" : "?tc=1&") + (curAtrk !== null ? "atrk=" + curAtrk + "&" : "");
+  }
+  v.load();
+  v.play().catch(() => document.getElementById("bigplay").classList.add("show")); // autoplay bloque -> gros bouton
+}
+
+/* ---- chantier S : retry intelligent ----
+   re-fetch /api/torrent/<hash> (bascule transcode si ffprobe a tranche entre-temps,
+   ex: DTS) + cache-bust du src -> vraie requete serveur garantie a chaque tentative.
+   Avant : v.load() sur le meme src = le 404 reste coince dans le cache navigateur. */
+async function retryNow() {
+  const n = ++retries;
+  try {
+    const r = await fetch("/api/torrent/" + hash);
+    if (r.ok) {
+      const t = await r.json();
+      lastInfo = t;
+      hud(t);
+      trackMenu(t); // chantier X.6
+      if (t.duration) duration = t.duration;
+      if (!srcSet && t.ready && t.downloaded > 0) { startStream(t); return; }
+      const m2 = modeFor(t.mode || (t.transcode ? "transcode" : "direct")); // X.6 : meme ajustement piste choisie
+      if (m2 !== mode) { // ffprobe/UA a tranche entre-temps : DTS/…, HDR+FF… -> bascule
+        mode = m2;
+        baseOffset = 0;
+        if (mode === "direct") {
+          v.controls = true;
+          document.getElementById("bar").style.display = "none";
+          document.getElementById("mode").textContent = CL.t("mode_direct");
+        } else {
+          v.controls = false;
+          document.getElementById("bar").style.display = "flex";
+          document.getElementById("mode").textContent = mode === "remux" ? "remux FR" : CL.t("mode_transcode");
+        }
+      }
+    }
+  } catch { /* reseau : on retente sur le src courant */ }
+  const q = mode === "remux" ? "rmx=1" : mode === "transcode" ? "tc=1" : "";
+  v.src = "/stream/" + hash + (q ? "?" + q + "&" : "?") + (curAtrk !== null && mode !== "direct" ? "atrk=" + curAtrk + "&" : "") + "r=" + n;
+  v.load();
+  v.play().catch(() => {});
+}
+
+// seek en mode transcode : restart ffmpeg avec -ss (offset temporel baseOffset)
+function seekTo(sec) {
+  if (duration > 0) sec = Math.max(0, Math.min(sec, duration - 5));
+  baseOffset = Math.max(0, Math.floor(sec));
+  v.src = "/stream/" + hash + (mode === "remux" ? "?rmx=1&" : "?tc=1&") + (curAtrk !== null ? "atrk=" + curAtrk + "&" : "") + "ss=" + baseOffset;
+  v.load();
+  v.play().catch(() => {});
+}
+
+document.getElementById("bigplay").addEventListener("click", function () {
+  this.classList.remove("show");
+  v.play().catch(() => {});
+});
+
+/* ---- barre custom (mode transcode) ---- */
+const seekEl = document.getElementById("seek");
+v.addEventListener("timeupdate", () => {
+  if (mode === "direct") return; // transcode + remux : barre custom
+  const cur = baseOffset + v.currentTime;
+  if (!seeking && duration > 0) seekEl.value = Math.round(cur / duration * 1000);
+  document.getElementById("tcur").textContent = fmtTime(cur);
+  document.getElementById("tot").textContent = fmtTime(duration);
+});
+v.addEventListener("play", () => { document.getElementById("pp").textContent = "⏸"; });
+v.addEventListener("pause", () => { document.getElementById("pp").textContent = "▶"; });
+document.getElementById("pp").addEventListener("click", () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
+document.getElementById("fs").addEventListener("click", () => {
+  const w = document.getElementById("wrap"); // plein écran sur le conteneur : video + barre visibles
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (w.requestFullscreen) w.requestFullscreen();
+  else if (w.webkitRequestFullscreen) w.webkitRequestFullscreen();
+});
+seekEl.addEventListener("input", () => {
+  seeking = true;
+  document.getElementById("tcur").textContent = fmtTime(seekEl.value / 1000 * duration);
+});
+seekEl.addEventListener("change", () => {
+  seeking = false;
+  if (mode === "direct" || duration <= 0) return;
+  seekTo(seekEl.value / 1000 * duration);
+});
+
+/* anti-seek : au-dela des octets telecharges = zeros (fichier sparse) -> on bloque */
+v.addEventListener("seeking", () => {
+  if (mode !== "direct") return; // transcode : le seek passe par la barre custom (restart ffmpeg)
+  if (!lastInfo || !isFinite(v.duration) || v.duration <= 0 || lastInfo.size <= 0) return;
+  const bytesPerSec = lastInfo.size / v.duration;
+  const maxT = Math.max(0, (lastInfo.downloaded - SAFETY) / bytesPerSec);
+  if (v.currentTime > maxT) v.currentTime = maxT;
+});
+
+/* erreur media (tete pas encore ecrite, fichier pas encore cree…) -> retry avec backoff */
+v.addEventListener("error", () => {
+  if (!srcSet || ended) return;
+  const err = v.error;
+  const code = err ? err.code : "?";
+  const msg = err && err.message ? err.message : "";
+  console.warn("[player] media error", { code, msg, mode, retries, readyState: v.readyState, networkState: v.networkState, src: v.currentSrc });
+  if (retries < 20) {
+    setTimeout(retryNow, Math.min(10000, 2000 + retries * 1000)); // backoff plafonne ~10 s
+  } else {
+    overlay(() => [CL.t("playfail"), CL.t("playfail_msg", { code: code, msg: msg ? " — " + msg : "", mode: mode }),
+      '<button id="retry">' + CL.t("retry") + '</button><a href="/">' + CL.t("search_short") + "</a>"]);
+  }
+});
+
+/* fin de film -> suppression torrent + fichiers
+   (transcode + fichier source pas encore complet -> ffmpeg a atteint la fin du disque : on relit) */
+v.addEventListener("ended", async () => {
+  if (mode !== "direct" && lastInfo && lastInfo.progress < 1) { // transcode/remux : ffmpeg a atteint la fin du disque -> on relit
+    if (retries < 20) {
+      setTimeout(retryNow, Math.min(10000, 3000 + retries * 2000));
+      return;
+    }
+    overlay(() => [CL.t("dlincomplete"), CL.t("dlincomplete_msg"),
+      '<button id="retry">' + CL.t("retry") + '</button><a href="/">' + CL.t("search_short") + "</a>"]);
+    return;
+  }
+  ended = true; stopPoll();
+  await del();
+  overlay(() => [CL.t("done"), CL.t("done_msg")]);
+});
+
+document.getElementById("stop").addEventListener("click", async () => {
+  if (!confirm(CL.t("stop_confirm"))) return;
+  stopPoll(); await del(); location.href = "/";
+});
+
+/* ---- chantier X.6 : menu de piste audio dans le player ----
+   Le select est alimente par codecs.tracks (sonde ffprobe cote serveur,
+   expose par /api/torrent/<hash>) : marche quel que soit le navigateur
+   (audioTracks n'est pas expose sur <video src> fichier, que via MSE).
+   >= 2 pistes -> select affiche. Changement -> restart du flux avec
+   ?atrk=N&ss=<position> (facon seekTo) : le serveur muxe (-map 0:a:N) ou
+   encode la piste choisie, reprise a la position courante.
+   Defaut : piste FR (tag fre/fra) sinon piste 1. Ancien select base sur
+   video.audioTracks (Chrome uniquement) supprime. */
+const atrkSel = document.getElementById("atrk"), atrkw = document.getElementById("atrkw");
+let trackMenuDone = false, lastTracks = null;
+function trackLabel(tr) {
+  const lang = L10N(String(tr.lang || "").toLowerCase()) || tr.lang || CL.t("track_unk");
+  return lang + " · " + (tr.codec || "?") + (tr.ch ? " " + tr.ch + "ch" : "");
+}
+function updHlang(lang) {
+  selLang = String(lang || "").toLowerCase();
+  document.getElementById("hlang").textContent = selLang ? L10N(selLang) : "…";
+}
+function trackMenu(t) {
+  const tracks = t.codecs && t.codecs.tracks;
+  if (trackMenuDone || !Array.isArray(tracks) || tracks.length < 2) return; // deja rempli, ou piste unique
+  trackMenuDone = true;
+  lastTracks = tracks;
+  atrkw.style.display = "";
+  atrkSel.innerHTML = "";
+  for (const tr of tracks) {
+    const o = document.createElement("option");
+    o.value = String(tr.i);
+    o.textContent = trackLabel(tr);
+    atrkSel.appendChild(o);
+  }
+  // defaut : piste choisie conservee (reprise apres bascule de hash) sinon FR sinon piste 1
+  const fr = tracks.find((tr) => /^(fre|fra)$/i.test(tr.lang || ""));
+  if (curAtrk === null || !tracks.some((tr) => tr.i === curAtrk)) curAtrk = fr ? fr.i : 0;
+  atrkSel.value = String(curAtrk);
+  const d = tracks.find((tr) => tr.i === curAtrk);
+  if (d) updHlang(d.lang);
+  atrkSel.addEventListener("change", () => {
+    const n = Number(atrkSel.value);
+    const tr = tracks.find((x) => x.i === n);
+    if (tr) updHlang(tr.lang);
+    curAtrk = n;
+    if (!srcSet) return; // pas encore lance : startStream tiendra compte de curAtrk
+    const pos = Math.max(0, Math.floor(baseOffset + v.currentTime));
+    mode = modeFor(mode); // direct + piste != 0 -> remux
+    if (mode !== "direct") {
+      v.controls = false;
+      document.getElementById("bar").style.display = "flex";
+      document.getElementById("mode").textContent = mode === "remux" ? "remux" + (/^fr/i.test(selLang) ? " FR" : "") : CL.t("mode_transcode");
+      baseOffset = pos;
+      v.src = "/stream/" + hash + (mode === "remux" ? "?rmx=1&" : "?tc=1&") + "atrk=" + n + "&ss=" + pos;
+      v.load();
+      v.play().catch(() => {});
+    } else {
+      // direct + piste 0 : le navigateur lit la piste 0 ; reprise de position
+      // via loadedmetadata (le path direct ne connait pas ss).
+      v.src = "/stream/" + hash;
+      v.load();
+      const resume = () => { v.removeEventListener("loadedmetadata", resume); v.currentTime = pos; v.play().catch(() => {}); };
+      v.addEventListener("loadedmetadata", resume);
+    }
+  });
+}
+
+if (hash) { poll(); pollTimer = setInterval(poll, 2000); }
+if (probeId) {
+  toast(CL.t("toast_vf"));
+  probePoll();
+  probeTimer = setInterval(probePoll, 3000);
+}
+
+/* ---- i18n : delegation bouton retry + re-render au changement de langue ---- */
+document.getElementById("obtns").addEventListener("click", (e) => {
+  if (e.target && e.target.id === "retry") {
+    retries = 0;
+    document.getElementById("overlay").classList.remove("show");
+    retryNow();
+  }
+});
+window.addEventListener("cl:lang", () => {
+  document.title = title + " — " + CL.t("player_suffix");
+  if (lastOv && document.getElementById("overlay").classList.contains("show")) overlay(lastOv);
+  if (lastInfo) { hud(lastInfo); prepPanel(lastInfo); }
+  if (lastTracks) for (const o of atrkSel.options) { const tr = lastTracks.find((x) => String(x.i) === o.value); if (tr) o.textContent = trackLabel(tr); }
+});
+</script>
+</body>
+</html>

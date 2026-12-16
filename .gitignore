@@ -1,0 +1,56 @@
+# --- Logs (app, qBittorrent, Jackett, FlareSolverr, scripts) ---
+*.log
+
+# --- Downloads : in-progress / finished torrents ---
+data/downloads/*
+!data/downloads/.gitkeep
+
+# --- qBittorrent torrent backup (created at runtime) ---
+BT_backup/
+
+# --- Temporary creds of qbwebui-init.js ---
+.qbwebui-creds.tmp.json
+
+# --- Runtime caches / state (regenerated at runtime) ---
+data/codecs.json
+data/tmdb.json
+data/proton-exits-local.txt
+
+# --- Jackett runtime data ---
+data/config/jackett/DataProtection/
+data/config/jackett/log.txt
+
+# --- qBittorrent runtime data ---
+data/config/qbittorrent/qBittorrent/config/lockfile
+data/config/qbittorrent/qBittorrent/config/qBittorrent-data.ini
+data/config/qbittorrent/qBittorrent/config/rss/
+data/config/qbittorrent/qBittorrent/config/watched_folders.json
+data/config/qbittorrent/qBittorrent/data/
+
+# --- Backup files (indexer configs, ServerConfig, qBittorrent logs) ---
+*.bak
+
+# --- Secrets : real files gitignored, *.example templates versioned ---
+# (recreated from *.example by SETUP.bat on a fresh clone)
+/.env
+/data/config/jackett/ServerConfig.json
+/data/config/qbittorrent/qBittorrent/config/qBittorrent.ini
+
+# --- Test harness (node:test + jsdom, dev only) ---
+app/test/node_modules/
+app/test/.harness/
+
+# --- Dev/debug scripts (kept in the live tree, not shipped) ---
+data/scripts/html-check.js
+data/scripts/jackett-disable-update.js
+data/scripts/jackett-probe.js
+data/scripts/jackett-probe2.js
+data/scripts/jackett-probe3.js
+data/scripts/phaseD-test.js
+data/scripts/qbt-add-debug.js
+data/scripts/qbt-fields-dump.js
+data/scripts/restart-proton-services.ps1
+data/scripts/seq-verify.js
+data/scripts/stream-bytes-check.js
+data/scripts/stream-head-verify.js
+data/scripts/vpn-check-test.bat

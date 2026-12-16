@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciné Local</title>
+<style>
+:root{--bg:#141414;--card:#1f1f1f;--red:#e50914;--txt:#eee;--mut:#9a9a9a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 28px 6px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+h1{margin:0;color:var(--red);font-size:26px;letter-spacing:2px;font-weight:800}
+#f{display:flex;gap:8px;flex:1;min-width:260px;max-width:560px}
+#q{flex:1;padding:10px 14px;border-radius:6px;border:1px solid #333;background:#101010;color:var(--txt);font-size:16px;outline:none}
+#q:focus{border-color:var(--red)}
+#f button{padding:10px 18px;border:0;border-radius:6px;background:var(--red);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+#f button:hover{background:#f6121d}
+#f button:disabled{opacity:.5;cursor:default}
+#langBtn{background:none;border:1px solid #444;color:var(--mut);border-radius:6px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+#langBtn:hover{border-color:var(--red);color:#fff}
+#langBtn .lg-fr,#langBtn .lg-en{opacity:.45}
+#langBtn .lg-fr.on,#langBtn .lg-en.on{opacity:1;color:#fff;font-weight:600}
+#health{width:100%;font-size:12px;color:var(--mut)}
+main{padding:10px 28px 60px;max-width:1200px}
+#status{color:var(--mut);font-size:14px;margin:8px 0;min-height:20px}
+#status .err{color:#e5868c}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:10px}
+.card{background:var(--card);border:1px solid #2c2c2c;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:15px;line-height:1.35;word-break:break-word}
+.badges{display:flex;gap:6px;flex-wrap:wrap;font-size:11px}
+.b{padding:2px 8px;border-radius:20px;background:#333;color:#ccc}
+.b.mkv{background:var(--red);color:#fff}
+.b.idx{background:#24364a;color:#9fc3ea}
+.meta{font-size:12px;color:var(--mut)}
+.card .go{margin-top:auto;align-self:flex-start;padding:8px 16px;border:0;border-radius:6px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+.card .go:hover{background:#f6121d}
+.card .go:disabled{opacity:.5;cursor:default}
+.card .cerr{font-size:12px;color:#e5868c}
+.card.pt{flex-direction:row;align-items:flex-start;gap:14px}
+.card.pt .po{width:110px;flex:none;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:#2a2a2a}
+.card.pt .ph{background:linear-gradient(160deg,#2a2a2a,#1d1d1d)}
+.card.pt .in{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.card.pt h3{font-size:16px}
+.syn{font-size:12px;color:var(--mut);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.b.star{background:#3a3320;color:#f5c518}
+.b.q{background:#4a4a4a;color:#fff;font-weight:600}
+.b.l{background:#173a5c;color:#a8d0f0}
+.b.hdr{background:#0d3b4f;color:#8fd8f2}
+.b.a{background:#3a2f17;color:#e6c97a}
+#filters{display:flex;flex-direction:column;gap:6px;margin:12px 0 2px}
+#filters[hidden]{display:none}
+.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flabel{font-size:11px;color:var(--mut);width:52px;flex:none;text-transform:uppercase;letter-spacing:1px}
+.chip{padding:4px 12px;border-radius:20px;border:1px solid #3a3a3a;background:#222;color:#ccc;font-size:12px;cursor:pointer}
+.chip:hover{border-color:#666}
+.chip i{font-style:normal;color:#888;margin-left:5px;font-size:11px}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.chip.on i{color:#ffd7d7}
+details{margin-top:14px;font-size:13px;color:var(--mut)}
+details summary{cursor:pointer}
+section h2{font-size:16px;color:var(--mut);margin:34px 0 6px;font-weight:600}
+.at{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid #2c2c2c;border-radius:8px;padding:10px 14px;margin-top:8px;flex-wrap:wrap}
+.at .nm{flex:1;min-width:200px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at .pb{width:160px;height:8px;background:#333;border-radius:4px;overflow:hidden}
+.at .pb i{display:block;height:100%;background:var(--red)}
+.at .st{font-size:12px;color:var(--mut)}
+.at a{color:var(--red);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+footer{padding:0 28px 26px;font-size:11px;color:#666;max-width:1200px}
+footer a{color:#888;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>CINÉ LOCAL</h1>
+  <form id="f"><input id="q" data-i18n-ph="search_ph" placeholder="Titre du film…" autocomplete="off"><button id="b" type="submit" data-i18n="search_btn">Rechercher</button></form>
+  <button id="langBtn"><span class="lg-fr">FR</span> | <span class="lg-en">EN</span></button>
+  <div id="health"></div>
+</header>
+<main>
+  <div id="filters" hidden></div>
+  <div id="status"></div>
+  <div id="results" class="grid"></div>
+  <details id="idxbox" hidden><summary data-i18n="idx_detail">Détail des indexers</summary><div id="idxlist"></div></details>
+  <section id="activeSec" hidden><h2 data-i18n="active_sec">En cours / à reprendre</h2><div id="active"></div></section>
+</main>
+<footer>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>.</footer>
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtSize = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " " + CL.t("unit_gb") : b >= 1048576 ? (b / 1048576).toFixed(0) + " " + CL.t("unit_mb") : (b / 1024).toFixed(0) + " " + CL.t("unit_kb");
+
+let lastSearch = null;
+function statusBase() {
+  if (!lastSearch) return "";
+  return CL.t("results_count", { n: lastSearch.count, q: lastSearch.q }) +
+    (lastSearch.shown < lastSearch.count ? CL.t("dups_hidden", { n: lastSearch.count - lastSearch.shown }) : "");
+}
+
+/* bandeau sante + garde mid-session (rafraichi toutes les 60 s) */
+async function healthBanner() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    const ok = (x) => x === 200 || x === 301;
+    const w = h.watch || {};
+    const rep = w.repair && w.repair.attempts ? " · " + CL.tr(w.repair.note) : "";
+    const garde = w.state === "pause" ? CL.t("health_paused") + (w.ip ? " — egress " + w.ip : "") + (w.note ? " (" + CL.tr(w.note) + ")" : "") + rep
+      : w.state === "ok" ? "✓" + (w.ip ? " (" + w.ip + ")" : "")
+      : w.state === "idle" ? CL.t("health_idle")
+      : "…";
+    $("#health").textContent = "qBittorrent " + (ok(h.qbt) ? "✓" : "✗ " + h.qbt) +
+      " · Jackett " + (ok(h.jackett) ? "✓" : "✗ " + h.jackett) +
+      " · VPN " + (h.vpn.configured ? CL.t("vpn_configured") : CL.t("vpn_not_configured")) +
+      " · " + CL.t("health_garde") + " " + garde;
+  } catch { $("#health").textContent = CL.t("health_down"); }
+}
+healthBanner();
+setInterval(healthBanner, 60000);
+
+/* recherche */
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (!q) return;
+  $("#b").disabled = true;
+  $("#status").textContent = CL.t("searching");
+  $("#results").innerHTML = "";
+  $("#idxbox").hidden = true;
+  try {
+    const r = await fetch("/api/search?q=" + encodeURIComponent(q));
+    const d = await r.json();
+    if (!r.ok) { $("#status").innerHTML = '<span class="err">' + esc(d.error || CL.t("err_prefix") + " " + r.status) + "</span>"; return; }
+    const seen = new Set(); allRows = [];
+    for (const x of d.results) { const k = x.infoHash || x.magnet || x.link; if (!seen.has(k)) { seen.add(k); allRows.push(x); } }
+    fQ = fL = null;
+    lastSearch = { q: q, count: d.count, shown: allRows.length };
+    $("#status").dataset.base = statusBase();
+    $("#status").textContent = statusBase();
+    renderChips();
+    render(allRows);
+    renderIndexers(d.indexers || []);
+  } catch (err) {
+    $("#status").innerHTML = '<span class="err">' + esc(err.message) + "</span>";
+  } finally { $("#b").disabled = false; }
+});
+
+/* ---- chantier K : filtres qualite / langue (chips + badges) ----
+   Le serveur ajoute quality/lang/hdr/audio a chaque resultat (parseMeta).
+   Les chips filtrent en local (aucune re-requete) ; actif = rouge Netflix ;
+   reset a chaque recherche. Chantier O : la langue se scinde en deux —
+   "unk" (INCONNU : aucun token, candidats du test VF automatique) et
+   "vo" (token explicite VO/VOST/ANG : version originale annoncee). */
+const QLABEL = { "4k": "4K", "1080p": "1080p", "720p": "720p", sd: "SD" };
+const LLABEL = { vostfr: "VOSTFR", vfq: "VFQ", vf: "VF", multi: "MULTI", vo: "VO" };
+const lLabel = (v) => v === "unk" ? CL.t("lbl_unk") : (LLABEL[v] || esc(v));
+let allRows = [], fQ = null, fL = null;
+const langKey = (x) => x.lang || "unk";
+
+function metaBadges(x) {
+  let h = "";
+  if (x.quality) h += '<span class="b q">' + QLABEL[x.quality] + "</span>";
+  if (x.lang) h += '<span class="b l">' + lLabel(x.lang) + "</span>";
+  if (x.hdr) h += '<span class="b hdr">HDR</span>';
+  if (x.audio) h += '<span class="b a">' + esc(x.audio) + "</span>";
+  return h;
+}
+
+function chipHtml(v, label, n, active, grp, title) {
+  return '<button class="chip' + (active ? " on" : "") + '" data-g="' + grp + '" data-v="' + v + '"' +
+    (title ? ' title="' + title + '"' : "") + ">" + label + " <i>" + n + "</i></button>";
+}
+
+function renderChips() {
+  const qc = {}, lc = {};
+  for (const x of allRows) {
+    if (x.quality) qc[x.quality] = (qc[x.quality] || 0) + 1;
+    const k = langKey(x); lc[k] = (lc[k] || 0) + 1;
+  }
+  let h = "";
+  const qRow = ["4k", "1080p", "720p", "sd"].filter((v) => qc[v])
+    .map((v) => chipHtml(v, QLABEL[v], qc[v], fQ === v, "q")).join("");
+  const LCHIP = { unk: CL.t("chip_unk"), vo: CL.t("chip_vo") };
+  const lRow = ["vostfr", "vfq", "vf", "multi", "unk", "vo"].filter((v) => lc[v])
+    .map((v) => chipHtml(v, lLabel(v), lc[v], fL === v, "l", LCHIP[v] || "")).join("");
+  if (qRow) h += '<div class="frow"><span class="flabel">' + CL.t("quality") + "</span>" + qRow + "</div>";
+  if (lRow) h += '<div class="frow"><span class="flabel">' + CL.t("lang") + "</span>" + lRow + "</div>";
+  $("#filters").innerHTML = h;
+  $("#filters").hidden = !h;
+  $("#filters").querySelectorAll(".chip").forEach((c) =>
+    c.addEventListener("click", () => {
+      if (c.dataset.g === "q") fQ = fQ === c.dataset.v ? null : c.dataset.v;
+      else fL = fL === c.dataset.v ? null : c.dataset.v;
+      renderChips(); applyFilters();
+    }));
+}
+
+function applyFilters() {
+  const rows = allRows.filter((x) => (!fQ || x.quality === fQ) && (!fL || langKey(x) === fL));
+  render(rows);
+  const base = $("#status").dataset.base || "";
+  $("#status").innerHTML = (fQ || fL) ? esc(base) + " — <b>" + rows.length + "</b> " + CL.t("shown") : esc(base);
+}
+
+function render(rows) {
+  $("#results").innerHTML = rows.map((x, i) => {
+    const t = x.tmdb;
+    const go = '<button class="go" data-i="' + i + '">' + CL.t("watch") + "</button><div class=\"cerr\" hidden></div>";
+    if (t) {
+      return '<div class="card pt">' +
+        (t.poster ? '<img class="po" loading="lazy" src="' + esc(t.poster) + '" alt="" onerror="this.remove()">' : '<div class="po ph"></div>') +
+        '<div class="in">' +
+        "<h3>" + esc(t.title || x.title) + "</h3>" +
+        '<div class="badges">' + (t.year ? '<span class="b">' + t.year + "</span>" : "") +
+        (t.rating ? '<span class="b star">★ ' + t.rating.toFixed(1) + "</span>" : "") +
+        '<span class="b ' + (x.mkv ? "mkv" : "") + '">' + (x.mkv ? "MKV" : "MP4") + "</span>" +
+        metaBadges(x) +
+        '<span class="b idx">' + esc(x.indexer || "?") + "</span></div>" +
+        (t.overview ? '<div class="syn">' + esc(t.overview) + "</div>" : "") +
+        '<div class="meta">▲ ' + x.seeders + " seeders · " + esc(x.size) + " (" + fmtSize(x.sizeBytes) + ")</div>" +
+        go + "</div></div>";
+    }
+    return '<div class="card"><h3>' + esc(x.title) + "</h3>" +
+      '<div class="badges"><span class="b ' + (x.mkv ? "mkv" : "") + '">' + (x.mkv ? "MKV" : "MP4") + "</span>" +
+      metaBadges(x) +
+      '<span class="b idx">' + esc(x.indexer || "?") + "</span>" +
+      (x.publishDate ? '<span class="b">' + esc(String(x.publishDate).slice(0, 4)) + "</span>" : "") +
+      "</div>" +
+      '<div class="meta">▲ ' + x.seeders + " seeders · " + esc(x.size) + " (" + fmtSize(x.sizeBytes) + ") · " + x.fileCount + " " + CL.t("files") + "</div>" +
+      go + "</div>";
+  }).join("");
+  $("#results").querySelectorAll(".go").forEach((btn) => {
+    btn.addEventListener("click", () => watch(rows[Number(btn.dataset.i)], btn));
+  });
+}
+
+let lastIndexers = [];
+function renderIndexers(list) {
+  if (!list.length) return;
+  lastIndexers = list;
+  $("#idxbox").hidden = false;
+  $("#idxlist").innerHTML = list.map((i) =>
+    "<div>" + (i.status === 2 ? "✓" : "✗") + " <b>" + esc(i.name) + "</b> — " + i.count + " " + CL.t("results") +
+    (i.error ? ' — <span style="color:#e5868c">' + esc(i.error) + "</span>" : "") + "</div>"
+  ).join("");
+}
+
+async function watch(x, btn) {
+  btn.disabled = true; btn.textContent = CL.t("adding");
+  const cerr = btn.parentElement.querySelector(".cerr");
+  const fail = (msg) => { cerr.hidden = false; cerr.textContent = msg; btn.disabled = false; btn.textContent = CL.t("watch"); };
+  try {
+    const body = { magnet: x.magnet, link: x.link, title: x.title };
+    // chantier O : release nonague (lang "unk") -> test VF automatique :
+    // le clique + les 2 autres non tagues (par seeds desc), dedup par hash.
+    // Le serveur sonde la langue audio de chacun et ne garde que le VF le
+    // mieux seme ; les perdants sont supprimes. Chantier R : reponse
+    // immediate (demarrage optimiste), probe en fond suivi par le player.
+    if (x.lang === "unk") {
+      const seen = new Set([x.infoHash || x.magnet || x.link]);
+      const cands = [x];
+      for (const y of allRows.filter((y) => y.lang === "unk").sort((a, b) => (b.seeders || 0) - (a.seeders || 0))) {
+        const k = y.infoHash || y.magnet || y.link;
+        if (seen.has(k)) continue;
+        seen.add(k); cands.push(y);
+        if (cands.length >= 3) break;
+      }
+      if (cands.length > 1) {
+        body.probe = cands.map((y) => ({ magnet: y.magnet, link: y.link, title: y.title, seeders: y.seeders }));
+        btn.textContent = CL.t("vf_test");
+      }
+    }
+    const r = await fetch("/api/torrent/add", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    // chantier R : demarrage optimiste — avec probe, la reponse part des
+    // l'ajout du clique (hash resolu si possible), sans attendre le probe.
+    // Le player suit le probe en fond (probeId) et bascule sur le gagnant.
+    if (r.ok && (d.hash || d.probeId)) {
+      let url = "/player?hash=" + (d.hash || "") + "&title=" + encodeURIComponent(d.title || x.title);
+      if (d.probeId) url += "&probe=1&probeId=" + encodeURIComponent(d.probeId);
+      if (d.report) url += "&report=" + encodeURIComponent(JSON.stringify(d.report));
+      location.href = url; return;
+    }
+    fail(d.vpn ? CL.t("vpn_guard", { note: CL.tr(d.vpn.note), ip: d.vpn.ip }) : (d.error ? CL.tr(d.error) : CL.t("add_refused") + " (" + r.status + ")"));
+  } catch (err) { fail(err.message); }
+}
+
+/* torrents en cours */
+let activeRows = [];
+function renderActive() {
+  if (!activeRows.length) return;
+  $("#activeSec").hidden = false;
+  $("#active").innerHTML = activeRows.map((t) =>
+    '<div class="at"><div class="nm" title="' + esc(t.name) + '">' + esc(t.name) + "</div>" +
+    '<div class="pb"><i style="width:' + (t.progress * 100).toFixed(1) + '%"></i></div>' +
+    '<div class="st">' + (t.progress * 100).toFixed(1) + "% · " + esc(t.state) + " · ▲" + t.seeders + "</div>" +
+    '<a href="/player?hash=' + t.hash + "&title=" + encodeURIComponent(t.name) + '">' + CL.t("resume") + "</a></div>"
+  ).join("");
+}
+(async () => {
+  try {
+    const d = await (await fetch("/api/torrents")).json();
+    if (!d.count) return;
+    activeRows = d.torrents;
+    renderActive();
+  } catch { /* pas grave */ }
+})();
+
+/* ---- i18n : re-render au changement de langue ---- */
+window.addEventListener("cl:lang", () => {
+  healthBanner();
+  if (lastSearch) { $("#status").dataset.base = statusBase(); applyFilters(); }
+  if (allRows.length) renderChips();
+  if (lastIndexers.length) renderIndexers(lastIndexers);
+  renderActive();
+});
+</script>
+</body>
+</html>

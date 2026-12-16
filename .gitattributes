@@ -1,0 +1,4 @@
+engines/tools/flaresolverr/_internal/chrome/chrome.dll filter=lfs diff=lfs merge=lfs -text
+engines/tools/ffmpeg/ffmpeg.exe filter=lfs diff=lfs merge=lfs -text
+engines/tools/ffmpeg/ffprobe.exe filter=lfs diff=lfs merge=lfs -text
+engines/ffmpeg-full/bin/ffmpeg.exe filter=lfs diff=lfs merge=lfs -text
